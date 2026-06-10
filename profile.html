@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.username }} · SocialConnect{% endblock %}
+{% block extra_css %}
+<style>
+.cover{height:180px;background:linear-gradient(135deg,#1877f2,#42a5f5);position:relative}
+.profile-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:visible;margin-bottom:16px}
+.profile-top{padding:0 20px 20px}
+.big-avatar{width:100px;height:100px;border-radius:50%;border:4px solid var(--card);position:relative;top:-40px;margin-bottom:-26px;font-size:38px;overflow:hidden;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.big-avatar img{width:100%;height:100%;object-fit:cover}
+.pname{font-size:22px;font-weight:bold}
+.phandle{font-size:14px;color:var(--muted);margin-top:2px}
+.pbio{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.5}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border)}
+.stat-item{padding:14px;text-align:center;cursor:pointer}
+.stat-item:hover{background:var(--bg)}
+.stat-n{font-size:20px;font-weight:bold;color:var(--blue)}
+.stat-l{font-size:12px;color:var(--muted)}
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tab{padding:12px 18px;font-size:14px;font-weight:bold;cursor:pointer;color:var(--muted);border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--blue);background:var(--bg)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.panel{display:none;padding:16px}
+.panel.active{display:block}
+.post-row{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.post-row:last-child{border-bottom:none}
+.post-row-body{flex:1;min-width:0}
+.post-row-text{font-size:14px;line-height:1.5}
+.post-row-meta{font-size:12px;color:var(--muted);margin-top:4px}
+.follower-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.follower-row:last-child{border-bottom:none}
+.f-info{flex:1}
+.f-name{font-size:14px;font-weight:bold}
+.f-handle{font-size:12px;color:var(--muted)}
+.about-section{margin-bottom:20px}
+.about-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:8px}
+.skill-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.skill-track{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.skill-fill{height:100%;border-radius:4px}
+.modal-bg{display:none;min-height:500px;background:rgba(0,0,0,.5);align-items:center;justify-content:center;padding:20px}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border-radius:12px;width:100%;max-width:480px;padding:24px;max-height:80vh;overflow-y:auto}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:bold;color:var(--muted);margin-bottom:5px}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- Edit Profile Modal -->
+<div class="modal-bg" id="edit-modal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <h3 style="font-size:18px">Edit Profile</h3>
+      <button onclick="closeModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted)">×</button>
+    </div>
+    <form method="POST" action="{% url 'update_profile' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label>First name</label>
+          <input type="text" name="first_name" value="{{ profile_user.first_name }}">
+        </div>
+        <div class="form-group">
+          <label>Last name</label>
+          <input type="text" name="last_name" value="{{ profile_user.last_name }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" name="email" value="{{ profile_user.email }}">
+      </div>
+      <div class="form-group">
+        <label>Bio</label>
+        <textarea name="bio" style="height:70px">{{ profile.bio }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" name="location" value="{{ profile.location }}" placeholder="City, Country">
+      </div>
+      <div class="form-group">
+        <label>Website</label>
+        <input type="url" name="website" value="{{ profile.website }}" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Profile picture</label>
+        <input type="file" name="profile_pic" accept="image/*" style="border:none;padding:0">
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="page" style="display:block;max-width:700px">
+  <div class="profile-card">
+    <div class="cover"></div>
+    <div class="profile-top">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="big-avatar">
+          {% if profile.profile_pic %}<img src="{{ profile.profile_pic.url }}" alt="">{% else %}{{ profile_user.username|slice:":1"|upper }}{% endif %}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          {% if profile_user == user %}
+            <button class="btn btn-secondary btn-sm" onclick="openModal()">✏️ Edit profile</button>
+          {% else %}
+            <a href="{% url 'follow_toggle' profile_user.username %}" class="btn btn-sm {% if is_following %}btn-secondary{% else %}btn-primary{% endif %}">
+              {% if is_following %}✓ Following{% else %}+ Follow{% endif %}
+            </a>
+          {% endif %}
+          <button onclick="toggleDark()" class="btn btn-secondary btn-sm">🌙</button>
+        </div>
+      </div>
+      <div style="margin-top:6px">
+        <div class="pname">{{ profile_user.get_full_name|default:profile_user.username }}</div>
+        <div class="phandle">@{{ profile_user.username }}</div>
+        {% if profile.bio %}<p class="pbio">{{ profile.bio }}</p>{% endif %}
+        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:14px">
+          {% if profile.location %}<span class="about-row" style="margin:0">📍 {{ profile.location }}</span>{% endif %}
+          {% if profile.website %}<a href="{{ profile.website }}" class="about-row" style="margin:0;color:var(--blue);text-decoration:none" target="_blank">🔗 {{ profile.website|truncatechars:30 }}</a>{% endif %}
+          <span class="about-row" style="margin:0">📅 Joined {{ profile_user.date_joined|date:"F Y" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-item" onclick="switchTab('posts')"><div class="stat-n">{{ profile.posts_count }}</div><div class="stat-l">Posts</div></div>
+      <div class="stat-item" onclick="switchTab('followers')"><div class="stat-n">{{ profile.followers_count }}</div><div class="stat-l">Followers</div></div>
+      <div class="stat-item" onclick="switchTab('followers')"><div class="stat-n">{{ profile.following_count }}</div><div class="stat-l">Following</div></div>
+      <div class="stat-item"><div class="stat-n">{{ profile.total_likes }}</div><div class="stat-l">Likes</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-posts" onclick="switchTab('posts')">📝 Posts</button>
+      <button class="tab" id="tab-followers" onclick="switchTab('followers')">👥 Followers</button>
+      <button class="tab" id="tab-about" onclick="switchTab('about')">ℹ️ About</button>
+    </div>
+
+    <!-- Posts Panel -->
+    <div class="panel active" id="panel-posts">
+      {% if posts %}
+        {% for post in posts %}
+        <div class="post-row">
+          <div class="post-row-body">
+            <p class="post-row-text">{{ post.content }}</p>
+            {% if post.image %}<img src="{{ post.image.url }}" style="width:100%;border-radius:8px;margin-top:8px;max-height:250px;object-fit:cover" alt="">{% endif %}
+            <div class="post-row-meta">
+              {{ post.created_at|timesince }} ago · ❤️ {{ post.likes_count }} · 💬 {{ post.comments_count }}
+            </div>
+            {% if post.author == user %}
+            <form method="POST" action="{% url 'delete_post' post.id %}" style="display:inline" onsubmit="return confirm('Delete?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger btn-sm" style="margin-top:6px">🗑️ Delete</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:40px;color:var(--muted)">
+          <div style="font-size:40px;margin-bottom:8px">📭</div>
+          <p>No posts yet.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Followers Panel -->
+    <div class="panel" id="panel-followers">
+      {% if followers %}
+      <p style="font-size:13px;font-weight:bold;color:var(--muted);margin-bottom:12px;text-transform:uppercase">{{ profile.followers_count }} Follower{{ profile.followers_count|pluralize }}</p>
+      {% for f in followers %}
+      <div class="follower-row">
+        <a href="{% url 'profile' f.follower.username %}" class="avatar" style="width:40px;height:40px;font-size:16px;text-decoration:none">
+          {% if f.follower.profile.profile_pic %}<img src="{{ f.follower.profile.profile_pic.url }}" alt="">{% else %}{{ f.follower.username|slice:":1"|upper }}{% endif %}
+        </a>
+        <div class="f-info">
+          <div class="f-name"><a href="{% url 'profile' f.follower.username %}" style="text-decoration:none;color:var(--text)">{{ f.follower.get_full_name|default:f.follower.username }}</a></div>
+          <div class="f-handle">@{{ f.follower.username }}</div>
+        </div>
+        {% if f.follower != user %}
+        <a href="{% url 'follow_toggle' f.follower.username %}" class="btn btn-outline btn-sm">Follow</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:36px">👥</div><p style="margin-top:8px">No followers yet.</p></div>
+      {% endif %}
+
+      {% if following %}
+      <p style="font-size:13px;font-weight:bold;color:var(--muted);margin:20px 0 12px;text-transform:uppercase">Following {{ profile.following_count }}</p>
+      {% for f in following %}
+      <div class="follower-row">
+        <a href="{% url 'profile' f.following.username %}" class="avatar" style="width:40px;height:40px;font-size:16px;text-decoration:none">
+          {% if f.following.profile.profile_pic %}<img src="{{ f.following.profile.profile_pic.url }}" alt="">{% else %}{{ f.following.username|slice:":1"|upper }}{% endif %}
+        </a>
+        <div class="f-info">
+          <div class="f-name"><a href="{% url 'profile' f.following.username %}" style="text-decoration:none;color:var(--text)">{{ f.following.get_full_name|default:f.following.username }}</a></div>
+          <div class="f-handle">@{{ f.following.username }}</div>
+        </div>
+        {% if profile_user == user %}
+        <a href="{% url 'follow_toggle' f.following.username %}" class="btn btn-secondary btn-sm">Unfollow</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+
+    <!-- About Panel -->
+    <div class="panel" id="panel-about">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div>
+          <p style="font-size:12px;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Info</p>
+          <div class="about-row">👤 {{ profile_user.get_full_name|default:profile_user.username }}</div>
+          <div class="about-row">📧 {{ profile_user.email|default:"Not set" }}</div>
+          {% if profile.location %}<div class="about-row">📍 {{ profile.location }}</div>{% endif %}
+          {% if profile.website %}<div class="about-row">🔗 <a href="{{ profile.website }}" style="color:var(--blue)" target="_blank">{{ profile.website }}</a></div>{% endif %}
+          <div class="about-row">📅 Joined {{ profile_user.date_joined|date:"F j, Y" }}</div>
+        </div>
+        <div>
+          <p style="font-size:12px;font-weight:bold;color:var(--muted);text-transform:uppercase;margin-bottom:12px">Skills</p>
+          {% for skill, pct, col in skills|default:"" %}
+          <div class="skill-row"><span style="font-size:13px;width:100px">{{ skill }}</span><div class="skill-track"><div class="skill-fill" style="width:{{ pct }}%;background:{{ col }}"></div></div><span style="font-size:12px;color:var(--muted);width:30px">{{ pct }}%</span></div>
+          {% empty %}
+          <div class="skill-row"><span style="font-size:13px;width:100px">HTML/CSS/JS</span><div class="skill-track"><div class="skill-fill" style="width:92%;background:#1877f2"></div></div><span style="font-size:12px;color:var(--muted)">92%</span></div>
+          <div class="skill-row"><span style="font-size:13px;width:100px">Django</span><div class="skill-track"><div class="skill-fill" style="width:70%;background:#1a7f37"></div></div><span style="font-size:12px;color:var(--muted)">70%</span></div>
+          <div class="skill-row"><span style="font-size:13px;width:100px">C++</span><div class="skill-track"><div class="skill-fill" style="width:75%;background:#6e40c9"></div></div><span style="font-size:12px;color:var(--muted)">75%</span></div>
+          <div class="skill-row"><span style="font-size:13px;width:100px">Python</span><div class="skill-track"><div class="skill-fill" style="width:80%;background:#b91c1c"></div></div><span style="font-size:12px;color:var(--muted)">80%</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function switchTab(name){
+  ['posts','followers','about'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('active',t===name)
+    document.getElementById('panel-'+t).classList.toggle('active',t===name)
+  })
+}
+function openModal(){document.getElementById('edit-modal').classList.add('open')}
+function closeModal(){document.getElementById('edit-modal').classList.remove('open')}
+document.getElementById('edit-modal').addEventListener('click',e=>{if(e.target===document.getElementById('edit-modal'))closeModal()})
+</script>
+{% endblock %}

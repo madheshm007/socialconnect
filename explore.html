@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block title %}Explore · SocialConnect{% endblock %}
+{% block extra_css %}
+<style>
+.search-hero{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.search-hero h2{font-size:18px;margin-bottom:12px}
+.search-form{display:flex;gap:8px}
+.search-form input{flex:1}
+.section-title{font-size:16px;font-weight:bold;margin-bottom:12px;color:var(--text)}
+.user-card{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--border)}
+.user-card:last-child{border-bottom:none}
+.user-info{flex:1}
+.user-name{font-size:14px;font-weight:bold}
+.user-handle{font-size:12px;color:var(--muted)}
+.user-bio{font-size:13px;color:var(--muted);margin-top:2px}
+.post-grid-item{padding:14px;border-bottom:1px solid var(--border)}
+.post-grid-item:last-child{border-bottom:none}
+.post-author-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.post-author-row a{font-size:14px;font-weight:bold;text-decoration:none;color:var(--text)}
+.post-author-row small{font-size:12px;color:var(--muted)}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="main">
+    <div class="search-hero">
+      <h2>🔍 Explore SocialConnect</h2>
+      <form class="search-form" method="GET">
+        <input type="text" name="q" placeholder="Search posts, people..." value="{{ q }}" autofocus>
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if q %}<a href="{% url 'explore' %}" class="btn btn-secondary">Clear</a>{% endif %}
+      </form>
+      {% if q %}<p style="margin-top:10px;font-size:14px;color:var(--muted)">Results for "<strong>{{ q }}</strong>"</p>{% endif %}
+    </div>
+
+    {% if users %}
+    <div class="card">
+      <div class="card-body" style="padding-bottom:0">
+        <p class="section-title">👥 People</p>
+      </div>
+      {% for u in users %}
+      <div class="user-card">
+        <a href="{% url 'profile' u.username %}" class="avatar" style="width:44px;height:44px;font-size:18px;text-decoration:none">
+          {% if u.profile.profile_pic %}<img src="{{ u.profile.profile_pic.url }}" alt="">{% else %}{{ u.username|slice:":1"|upper }}{% endif %}
+        </a>
+        <div class="user-info">
+          <div class="user-name"><a href="{% url 'profile' u.username %}" style="text-decoration:none;color:var(--text)">{{ u.get_full_name|default:u.username }}</a></div>
+          <div class="user-handle">@{{ u.username }}</div>
+          {% if u.profile.bio %}<div class="user-bio">{{ u.profile.bio|truncatewords:10 }}</div>{% endif %}
+        </div>
+        <a href="{% url 'follow_toggle' u.username %}" class="btn btn-outline btn-sm">Follow</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if posts %}
+    <div class="card">
+      <div class="card-body" style="padding-bottom:0">
+        <p class="section-title">📝 Posts</p>
+      </div>
+      {% for post in posts %}
+      <div class="post-grid-item">
+        <div class="post-author-row">
+          <a href="{% url 'profile' post.author.username %}" class="avatar" style="width:32px;height:32px;font-size:13px;text-decoration:none">
+            {% if post.author.profile.profile_pic %}<img src="{{ post.author.profile.profile_pic.url }}" alt="">{% else %}{{ post.author.username|slice:":1"|upper }}{% endif %}
+          </a>
+          <div>
+            <a href="{% url 'profile' post.author.username %}">{{ post.author.get_full_name|default:post.author.username }}</a>
+            <small>· {{ post.created_at|timesince }} ago</small>
+          </div>
+        </div>
+        <p style="font-size:14px;line-height:1.6">{{ post.content }}</p>
+        {% if post.image %}<img src="{{ post.image.url }}" style="width:100%;border-radius:8px;margin-top:8px;max-height:200px;object-fit:cover" alt="">{% endif %}
+        <div style="margin-top:8px;font-size:13px;color:var(--muted)">❤️ {{ post.likes_count }} · 💬 {{ post.comments_count }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if not posts and not users and q %}
+    <div class="card card-body" style="text-align:center;padding:50px;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:10px">🔍</div>
+      <p>No results for "{{ q }}".</p>
+    </div>
+    {% endif %}
+
+    {% if not q %}
+    <div class="card card-body" style="text-align:center;padding:50px;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:10px">🌍</div>
+      <p>Type something above to search posts and people.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

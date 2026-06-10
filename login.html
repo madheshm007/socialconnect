@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Login · SocialConnect{% endblock %}
+{% block extra_css %}
+<style>
+.auth-page{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.auth-box{width:100%;max-width:400px}
+.auth-logo{text-align:center;margin-bottom:24px}
+.auth-logo h1{font-size:32px;color:var(--blue);margin-bottom:4px}
+.auth-logo p{font-size:16px;color:var(--muted)}
+.auth-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:24px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:bold;color:var(--muted);margin-bottom:5px}
+.auth-footer{text-align:center;margin-top:16px;font-size:14px;color:var(--muted)}
+.auth-footer a{color:var(--blue);text-decoration:none;font-weight:bold}
+.show-pw{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--muted);font-size:13px}
+.pw-wrap{position:relative}
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <h1>📱 SocialConnect</h1>
+      <p>Log in to see what's happening.</p>
+    </div>
+    <div class="auth-card">
+      <h2 style="font-size:20px;margin-bottom:18px;text-align:center">Welcome back</h2>
+      <form method="POST" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" placeholder="Your username" required autofocus value="{{ request.POST.username|default:'' }}">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="pw-wrap">
+            <input type="password" name="password" id="pw-field" placeholder="Your password" required>
+            <button type="button" class="show-pw" onclick="togglePw()">Show</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="padding:11px;margin-top:4px">Log in</button>
+      </form>
+    </div>
+    <div class="auth-footer">
+      Don't have an account? <a href="{% url 'register' %}">Sign up free</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function togglePw(){
+  const f=document.getElementById('pw-field'),b=event.target
+  if(f.type==='password'){f.type='text';b.textContent='Hide'}
+  else{f.type='password';b.textContent='Show'}
+}
+</script>
+{% endblock %}

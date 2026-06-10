@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% block title %}Feed · SocialConnect{% endblock %}
+{% block extra_css %}
+<style>
+.post-box textarea{min-height:80px;font-size:15px;border:none;outline:none;resize:none;width:100%;background:transparent;color:var(--text)}
+.post-box textarea:focus{outline:none}
+.post-header{display:flex;align-items:flex-start;gap:10px;padding:14px 16px 0}
+.post-meta h4{font-size:14px;font-weight:bold}
+.post-meta small{font-size:12px;color:var(--muted)}
+.post-content{padding:6px 16px 10px;font-size:15px;line-height:1.6}
+.post-img{width:100%;max-height:400px;object-fit:cover}
+.post-stats{padding:6px 16px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;border-top:1px solid var(--border)}
+.post-actions{display:flex;border-top:1px solid var(--border)}
+.post-btn{flex:1;padding:8px;border:none;background:none;font-size:14px;font-weight:bold;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:5px;border-radius:0}
+.post-btn:hover{background:var(--bg);color:var(--blue)}
+.post-btn.liked{color:var(--red)}
+.comments-wrap{border-top:1px solid var(--border);padding:10px 16px}
+.comment-item{display:flex;gap:8px;margin-bottom:8px}
+.comment-bubble{background:var(--bg);border-radius:0 10px 10px 10px;padding:7px 11px;font-size:13px;line-height:1.5;flex:1}
+.comment-bubble strong{font-size:12px;display:block;color:var(--blue);margin-bottom:2px}
+.add-comment-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.add-comment-row input{flex:1;padding:7px 12px;border-radius:20px;font-size:13px}
+.add-comment-row button{padding:7px 14px;border-radius:20px;font-size:13px;background:var(--blue);color:#fff;border:none;cursor:pointer;white-space:nowrap}
+.sidebar-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.sidebar-card h3{font-size:14px;font-weight:bold;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em}
+.suggest-item{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.suggest-name{flex:1;font-size:14px;font-weight:bold}
+.suggest-handle{font-size:12px;color:var(--muted)}
+.file-label{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer;padding:5px 10px;border-radius:8px;border:1px solid var(--border)}
+.file-label:hover{background:var(--bg)}
+.create-actions{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border)}
+.empty-feed{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty-feed p{font-size:15px;margin-top:8px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="main">
+
+    <!-- Create Post -->
+    <div class="card">
+      <form method="POST" action="{% url 'create_post' %}" enctype="multipart/form-data" id="post-form">
+        {% csrf_token %}
+        <div style="display:flex;gap:10px;padding:14px 16px 10px">
+          <div class="avatar" style="width:42px;height:42px;font-size:17px;flex-shrink:0">
+            {% if user.profile.profile_pic %}<img src="{{ user.profile.profile_pic.url }}" alt="">{% else %}{{ user.username|slice:":1"|upper }}{% endif %}
+          </div>
+          <textarea name="content" id="post-content" placeholder="What's on your mind, {{ user.first_name|default:user.username }}?" required oninput="updateCharCount(this)"></textarea>
+        </div>
+        <div id="img-preview" style="display:none;padding:0 16px 10px">
+          <img id="preview-img" src="" alt="" style="max-height:200px;border-radius:8px;object-fit:cover">
+          <button type="button" onclick="clearImage()" style="display:block;margin-top:4px;font-size:12px;color:var(--red);background:none;border:none;cursor:pointer">Remove image</button>
+        </div>
+        <div class="create-actions">
+          <div style="display:flex;gap:8px;align-items:center">
+            <label class="file-label" for="post-image">📷 Photo</label>
+            <input type="file" name="image" id="post-image" accept="image/*" style="display:none" onchange="previewImage(this)">
+            <span id="char-count" style="font-size:12px;color:var(--muted)">0/500</span>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Post</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Feed -->
+    {% if posts %}
+      {% for post in posts %}
+      <div class="card" id="post-{{ post.id }}">
+        <div class="post-header">
+          <a href="{% url 'profile' post.author.username %}" class="avatar" style="width:44px;height:44px;font-size:18px;text-decoration:none">
+            {% if post.author.profile.profile_pic %}<img src="{{ post.author.profile.profile_pic.url }}" alt="">{% else %}{{ post.author.username|slice:":1"|upper }}{% endif %}
+          </a>
+          <div class="post-meta" style="flex:1">
+            <h4><a href="{% url 'profile' post.author.username %}" style="text-decoration:none;color:var(--text)">{{ post.author.get_full_name|default:post.author.username }}</a></h4>
+            <small>@{{ post.author.username }} · {{ post.created_at|timesince }} ago</small>
+          </div>
+          {% if post.author == user %}
+          <form method="POST" action="{% url 'delete_post' post.id %}" onsubmit="return confirm('Delete this post?')">
+            {% csrf_token %}
+            <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;padding:4px" title="Delete">🗑️</button>
+          </form>
+          {% endif %}
+        </div>
+
+        <div class="post-content">{{ post.content }}</div>
+
+        {% if post.image %}
+        <img src="{{ post.image.url }}" class="post-img" alt="Post image">
+        {% endif %}
+
+        <div class="post-stats">
+          <span>❤️ <span id="likes-{{ post.id }}">{{ post.likes_count }}</span> like{{ post.likes_count|pluralize }}</span>
+          <span>💬 {{ post.comments_count }} comment{{ post.comments_count|pluralize }}</span>
+        </div>
+
+        <div class="post-actions">
+          <button class="post-btn" id="like-btn-{{ post.id }}" onclick="likePost({{ post.id }}, this)">
+           ❤️ <span id="like-label-{{ post.id }}">{% if post.liked_by_user %}Liked{% else %}Like{% endif %}</span>
+          </button>
+          <button class="post-btn" onclick="toggleComments({{ post.id }})">💬 Comment</button>
+          <button class="post-btn" onclick="sharePost('{{ post.author.username }}', {{ post.id }})">📤 Share</button>
+        </div>
+
+        <div class="comments-wrap" id="comments-{{ post.id }}" style="display:none">
+          {% for comment in post.comments.all %}
+          <div class="comment-item">
+            <a href="{% url 'profile' comment.author.username %}" class="avatar" style="width:30px;height:30px;font-size:12px;text-decoration:none">
+              {% if comment.author.profile.profile_pic %}<img src="{{ comment.author.profile.profile_pic.url }}" alt="">{% else %}{{ comment.author.username|slice:":1"|upper }}{% endif %}
+            </a>
+            <div class="comment-bubble">
+              <strong><a href="{% url 'profile' comment.author.username %}" style="text-decoration:none;color:var(--blue)">{{ comment.author.username }}</a></strong>
+              {{ comment.text }}
+            </div>
+            {% if comment.author == user %}
+            <form method="POST" action="{% url 'delete_comment' comment.id %}" style="align-self:flex-start">
+              {% csrf_token %}
+              <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:14px;padding:2px 4px">×</button>
+            </form>
+            {% endif %}
+          </div>
+          {% endfor %}
+          <form class="add-comment-row" method="POST" action="{% url 'add_comment' post.id %}">
+            {% csrf_token %}
+            <div class="avatar" style="width:30px;height:30px;font-size:12px;flex-shrink:0">
+              {% if user.profile.profile_pic %}<img src="{{ user.profile.profile_pic.url }}" alt="">{% else %}{{ user.username|slice:":1"|upper }}{% endif %}
+            </div>
+            <input type="text" name="text" placeholder="Write a comment..." required>
+            <button type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-feed card card-body">
+        <div style="font-size:48px">📭</div>
+        <p>Your feed is empty. Follow some people or create a post!</p>
+        <a href="{% url 'explore' %}" class="btn btn-primary" style="margin-top:14px">Explore people</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right sidebar -->
+  <div class="sidebar-right">
+    <div class="sidebar-card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <a href="{% url 'profile' user.username %}" class="avatar" style="width:48px;height:48px;font-size:20px;text-decoration:none">
+          {% if user.profile.profile_pic %}<img src="{{ user.profile.profile_pic.url }}" alt="">{% else %}{{ user.username|slice:":1"|upper }}{% endif %}
+        </a>
+        <div>
+          <div style="font-size:14px;font-weight:bold"><a href="{% url 'profile' user.username %}" style="text-decoration:none;color:var(--text)">{{ user.get_full_name|default:user.username }}</a></div>
+          <div style="font-size:12px;color:var(--muted)">@{{ user.username }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if suggested %}
+    <div class="sidebar-card">
+      <h3>Suggested for you</h3>
+      {% for u in suggested %}
+      <div class="suggest-item">
+        <a href="{% url 'profile' u.username %}" class="avatar" style="width:36px;height:36px;font-size:14px;text-decoration:none">
+          {% if u.profile.profile_pic %}<img src="{{ u.profile.profile_pic.url }}" alt="">{% else %}{{ u.username|slice:":1"|upper }}{% endif %}
+        </a>
+        <div style="flex:1;min-width:0">
+          <div class="suggest-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.get_full_name|default:u.username }}</div>
+          <div class="suggest-handle">@{{ u.username }}</div>
+        </div>
+        <a href="{% url 'follow_toggle' u.username %}" class="btn btn-outline btn-sm">Follow</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function updateCharCount(el){
+  const n=el.value.length,max=500
+  document.getElementById('char-count').textContent=n+'/'+max
+  if(n>max)el.value=el.value.slice(0,max)
+}
+function previewImage(input){
+  if(input.files&&input.files[0]){
+    const r=new FileReader()
+    r.onload=e=>{document.getElementById('preview-img').src=e.target.result;document.getElementById('img-preview').style.display='block'}
+    r.readAsDataURL(input.files[0])
+  }
+}
+function clearImage(){
+  document.getElementById('post-image').value=''
+  document.getElementById('img-preview').style.display='none'
+}
+function toggleComments(id){
+  const el=document.getElementById('comments-'+id)
+  el.style.display=el.style.display==='none'?'block':'none'
+  if(el.style.display==='block')el.querySelector('input').focus()
+}
+function likePost(id,btn){
+  fetch('/post/like/'+id+'/',{method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken'),'X-Requested-With':'XMLHttpRequest'}})
+  .then(r=>r.json()).then(d=>{
+    document.getElementById('likes-'+id).textContent=d.likes
+    document.getElementById('like-label-'+id).textContent=d.liked?'Liked':'Like'
+    btn.classList.toggle('liked',d.liked)
+  })
+}
+function sharePost(username,id){
+  const url=window.location.origin+'/profile/'+username+'/'
+  navigator.clipboard.writeText(url).then(()=>toast('Profile link copied!'))
+}
+function getCookie(name){const v=document.cookie.match('(^|;) ?'+name+'=([^;]*)(;|$)');return v?v[2]:null}
+</script>
+{% endblock %}
